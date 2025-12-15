@@ -4,6 +4,7 @@
 set -e
 
 USERNAME=$1
+NEW_HOSTNAME=$2
 DEFAULT_PASS="password"
 
 # Check if a username was provided
@@ -35,11 +36,15 @@ fi
 echo "$USERNAME:$DEFAULT_PASS" | chpasswd
 echo "Password set to: $DEFAULT_PASS"
 
-# 4. Configure WSL to Auto-Login
+# 4. Configure WSL to Auto-Login and set hostname
 echo "Updating /etc/wsl.conf..."
 cat <<EOF > /etc/wsl.conf
 [user]
 default=$USERNAME
+
+[network]
+hostname=$NEW_HOSTNAME
+generateHosts=true
 
 [boot]
 systemd=true

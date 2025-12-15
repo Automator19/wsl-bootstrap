@@ -27,13 +27,21 @@ Write-Host "Checking status of '$BaseDistro'..."
 # Get list of installed distros
 $LocalDistros = wsl --list --quiet
 
-if ($LocalDistros -match $BaseDistro) {
+if ($LocalDistros -contains $BaseDistro) {
     # CASE A: Distro ALREADY EXISTS
     Write-Host "Base distro '$BaseDistro' is already installed." -ForegroundColor Green
     Write-Host "Moving directly to Export step..."
 } else {
     # CASE B: Distro IS MISSING -> Install it
     Write-Host "Base distro '$BaseDistro' is NOT installed." -ForegroundColor Yellow
+    Write-Host "----------------------------------------------------------------" -ForegroundColor Cyan
+    Write-Host "ACTION REQUIRED:" -ForegroundColor Cyan
+    Write-Host "1. A new window (or prompt) will open to set up $BaseDistro."
+    Write-Host "2. Create a temporary user (e.g. 'temp') and password."
+    Write-Host "3. Once you see the command prompt ($), type 'exit' to return here."
+    Write-Host "----------------------------------------------------------------" -ForegroundColor Cyan
+    Pause
+
     Write-Host "Installing it now..."
     
     wsl --install -d $BaseDistro
@@ -91,7 +99,7 @@ Write-Host "Configuring user '$NewUser'..."
 Get-Content $SetupScriptPath | wsl -d $NewName -u root sh -c "cat > /tmp/setup-user.sh"
 
 # 2. Install dos2unix
-#    We run this as a direct command string so it doesn't suffer from file formatting issues.
+# We run this as a direct command string so it doesn't suffer from file formatting issues.
 Write-Host "   Installing format tools (dos2unix)..."
 $FixerCommand = "if command -v dnf > /dev/null; then dnf install -y dos2unix; elif command -v apt-get > /dev/null; then apt-get update && apt-get install -y dos2unix; elif command -v yum > /dev/null; then yum install -y dos2unix; fi"
 
@@ -102,13 +110,13 @@ wsl -d $NewName -u root bash -c $FixerCommand
 Write-Host "   Fixing line endings and running setup..."
 wsl -d $NewName -u root dos2unix /tmp/setup-user.sh
 wsl -d $NewName -u root chmod +x /tmp/setup-user.sh
-wsl -d $NewName -u root bash /tmp/setup-user.sh $NewUser
-
+wsl -d $NewName -u root bash /tmp/setup-user.sh $NewUser $NewName # $newname will be accepted as 2nd argument in the bash script
 
 # --- PART 6: LAUNCH ---
 Write-Host "`n--- DONE! ---" -ForegroundColor Green
-Write-Host "Launching VS Code..."
-
+Write-Host "Launching Terminal..."
+Write-Host "Restarting instance to apply settings..."
 wsl --terminate $NewName
-Start-Sleep -Seconds 1
-# code --remote "wsl+$NewName" .
+
+Start-Sleep -Seconds 5
+Start-Process wsl -ArgumentList "-d", $NewName
